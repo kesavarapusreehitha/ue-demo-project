@@ -12,14 +12,18 @@ import {
   loadCSS,
 } from './aem.js';
 
+/* ✅ Universal Editor CORS Script (FIXED) */
+if (window.location.hostname.endsWith('.aem.page') || window.location.hostname === 'localhost') {
+  const script = document.createElement('script');
+  script.src = '/universal-editor-cors.js';
+  document.head.appendChild(script);
+} // ✅ IMPORTANT: closing bracket added
+
 /**
- * Moves all the attributes from a given elmenet to another given element.
- * @param {Element} from the element to copy attributes from
- * @param {Element} to the element to copy attributes to
+ * Moves all the attributes from a given element to another given element.
  */
 export function moveAttributes(from, to, attributes) {
   if (!attributes) {
-    // eslint-disable-next-line no-param-reassign
     attributes = [...from.attributes].map(({ nodeName }) => nodeName);
   }
   attributes.forEach((attr) => {
@@ -32,9 +36,7 @@ export function moveAttributes(from, to, attributes) {
 }
 
 /**
- * Move instrumentation attributes from a given element to another given element.
- * @param {Element} from the element to copy attributes from
- * @param {Element} to the element to copy attributes to
+ * Move instrumentation attributes
  */
 export function moveInstrumentation(from, to) {
   moveAttributes(
@@ -47,37 +49,34 @@ export function moveInstrumentation(from, to) {
 }
 
 /**
- * load fonts.css and set a session storage flag
+ * load fonts.css
  */
 async function loadFonts() {
   await loadCSS(`${window.hlx.codeBasePath}/styles/fonts.css`);
   try {
-    if (!window.location.hostname.includes('localhost')) sessionStorage.setItem('fonts-loaded', 'true');
+    if (!window.location.hostname.includes('localhost')) {
+      sessionStorage.setItem('fonts-loaded', 'true');
+    }
   } catch (e) {
-    // do nothing
+    // ignore
   }
 }
 
 /**
- * Builds all synthetic blocks in a container element.
- * @param {Element} main The container element
+ * Auto blocks
  */
 function buildAutoBlocks() {
   try {
-    // TODO: add auto block, if needed
+    // optional
   } catch (error) {
-    // eslint-disable-next-line no-console
     console.error('Auto Blocking failed', error);
   }
 }
 
 /**
- * Decorates the main element.
- * @param {Element} main The main element
+ * Decorate main
  */
-// eslint-disable-next-line import/prefer-default-export
 export function decorateMain(main) {
-  // hopefully forward compatible button decoration
   decorateButtons(main);
   decorateIcons(main);
   buildAutoBlocks(main);
@@ -86,12 +85,12 @@ export function decorateMain(main) {
 }
 
 /**
- * Loads everything needed to get to LCP.
- * @param {Element} doc The container element
+ * Load eager
  */
 async function loadEager(doc) {
   document.documentElement.lang = 'en';
   decorateTemplateAndTheme();
+
   const main = doc.querySelector('main');
   if (main) {
     decorateMain(main);
@@ -100,18 +99,16 @@ async function loadEager(doc) {
   }
 
   try {
-    /* if desktop (proxy for fast connection) or fonts already loaded, load fonts.css */
     if (window.innerWidth >= 900 || sessionStorage.getItem('fonts-loaded')) {
       loadFonts();
     }
   } catch (e) {
-    // do nothing
+    // ignore
   }
 }
 
 /**
- * Loads everything that doesn't need to be delayed.
- * @param {Element} doc The container element
+ * Load lazy
  */
 async function loadLazy(doc) {
   loadHeader(doc.querySelector('header'));
@@ -130,15 +127,15 @@ async function loadLazy(doc) {
 }
 
 /**
- * Loads everything that happens a lot later,
- * without impacting the user experience.
+ * Load delayed
  */
 function loadDelayed() {
-  // eslint-disable-next-line import/no-cycle
   window.setTimeout(() => import('./delayed.js'), 3000);
-  // load anything that can be postponed to the latest here
 }
 
+/**
+ * Load page
+ */
 async function loadPage() {
   await loadEager(document);
   await loadLazy(document);
